@@ -1,0 +1,192 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>may-tag</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="may-tag">
+<meta name="claude:search" content="An MP3 converter and tag editor. Add WAV, M4A or MP3 files, convert them to MP3 in the browser, edit artist, album and artwork on one or many tracks, then save them.">
+<style>
+:root{color-scheme:light;--bg:#ffc2da;--card:#ffe6f0;--ink:#4a0d28;--line:#fff;--a:#c2185b;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#5a1836;--card:#7a2650;--ink:#fff0f6;--line:#fff;--a:#ff9ec4;--on:#4a0d28}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#5a1836;--card:#7a2650;--ink:#fff0f6;--line:#fff;--a:#ff9ec4;--on:#4a0d28}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem}
+button,input,select,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.55rem .8rem}
+.go{background:var(--a);border-color:var(--a);color:var(--on);font-weight:600}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.6rem 0}
+li{display:flex;gap:.6rem;align-items:center;background:var(--card);border-bottom:1px solid var(--line);padding:.5rem}
+ul{list-style:none;padding:0}li img,li i{width:44px;height:44px;object-fit:cover;background:var(--line);flex:none}
+li button{border:0;text-align:left;flex:1;min-width:0;overflow-wrap:anywhere;padding:0}
+li input{width:22px;height:22px;accent-color:var(--a)}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(94vw,30rem)}
+label.f{display:block;margin:.5rem 0}label.f input{display:block;width:100%}[hidden]{display:none!important}
+button,.btn,select,input:not([type=checkbox]){border:2px solid #fff;border-radius:999px}
+button,.btn{box-shadow:0 3px 10px #8a0f4533;cursor:pointer;transition:transform .15s,filter .15s}
+button:active,.btn:active{transform:scale(.95);filter:brightness(.93)}button:disabled{opacity:.5}
+li{border:3px solid #fff;border-radius:18px;margin-bottom:.5rem}li img,li i{border-radius:10px}
+li button,li button:active{border:0;border-radius:0;box-shadow:none;background:none;transform:none}
+dialog{border:4px solid #fff;border-radius:24px}#prev{border:3px solid #fff;border-radius:16px}
+@media(prefers-reduced-motion:reduce){button,.btn{transition:none}}
+</style></head><body><main>
+<h1>may-tag</h1>
+<p>mp3-tagger and auto file converter // discord: mayscene</p>
+<div class="row"><label class="btn go">Add music<input id="add" type="file" multiple accept=".wav,.m4a,.mp3,audio/*" hidden></label>
+<label>Quality <select id="rate"><option>128</option><option>192</option><option>256</option><option selected>320</option></select> kbps</label></div>
+<div id="status" role="status"></div>
+<div class="row"><button id="all">Select all</button><button id="edit">Edit</button><button id="save" class="go">Save</button><button id="del">Remove</button></div>
+<ul id="list"></ul>
+<dialog id="dlg"><h2 id="head"></h2>
+<img id="prev" alt="Artwork cover" width="160" height="160" style="object-fit:cover;max-width:100%" hidden>
+<label class="f">Artwork cover<input id="art" type="file" accept="image/*"></label>
+<label><input id="noart" type="checkbox"> Remove artwork</label>
+<div id="fields"></div>
+<div class="row"><button id="cancel">Cancel</button><button id="ok" class="go">Apply changes</button></div></dialog>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const $=id=>document.getElementById(id), tracks=[];
+const td=(b,e='latin1')=>new TextDecoder(e).decode(b);
+const join=a=>{const o=new Uint8Array(a.reduce((n,x)=>n+x.length,0));let i=0;for(const x of a){o.set(x,i);i+=x.length}return o};
+const be=(b,i,s=8)=>[0,1,2,3].reduce((n,k)=>n*2**s+b[i+k],0);
+const textData=s=>{const o=[1,255,254];for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);o.push(c&255,c>>8)}return new Uint8Array(o)};
+const decode=d=>{let e=['latin1','utf-16le','utf-16be','utf-8'][d[0]]||'latin1',b=d.subarray(1);if(d[0]==1){if(b[0]==254)e='utf-16be';b=b.subarray(2)}return td(b,e).replace(/\0+$/,'')};
+const get=(t,id)=>{const f=t.frames.find(f=>f.id==id);return f?decode(f.data):''};
+const set=(t,id,v)=>{t.frames=t.frames.filter(f=>f.id!=id);if(v)t.frames.push({id,data:textData(v)})};
+
+function readMp3(b){
+  const t={frames:[],audio:b};
+  if(td(b.subarray(0,3))!='ID3')return t;
+  const v=b[3];if((v!=3&&v!=4)||b[5])throw Error('unsupported tag');
+  const end=10+be(b,6,7);let i=10;
+  while(i+10<=end&&b[i]){
+    let id=td(b.subarray(i,i+4)),n=be(b,i+4,v==4?7:8);
+    if(b[i+9]||i+10+n>end)throw Error('unsupported tag');
+    let data=b.slice(i+10,i+10+n);
+    if(id=='TDRC'){id='TYER';data=textData(decode(data).slice(0,4))}
+    else if(id[0]=='T'&&id!='TXXX'&&data[0]==3)data=textData(decode(data));
+    t.frames.push({id,data});i+=10+n;
+  }
+  t.audio=b.subarray(end);return t;
+}
+function build(t){
+  const body=join(t.frames.flatMap(f=>{const n=f.data.length;return [new Uint8Array([...f.id].map(c=>c.charCodeAt(0)).concat(n>>>24,n>>16&255,n>>8&255,n&255,0,0)),f.data]}));
+  const n=body.length;
+  let a=t.audio;if(a.length>128&&td(a.subarray(-128,-125))=='TAG')a=a.subarray(0,-128);
+  return join([new Uint8Array([73,68,51,3,0,0,n>>21&127,n>>14&127,n>>7&127,n&127]),body,a]);
+}
+async function setArt(t,blob){
+  const img=await createImageBitmap(blob),s=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const j=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+  const head=new Uint8Array([0,...[...'image/jpeg'].map(x=>x.charCodeAt(0)),0,3,0]);
+  t.frames=t.frames.filter(f=>f.id!='APIC');
+  t.frames.push({id:'APIC',data:join([head,new Uint8Array(await j.arrayBuffer())])});
+}
+function cover(t){
+  const d=t.frames.find(f=>f.id=='APIC')?.data;if(!d)return null;
+  let i=d.indexOf(0,1)+2;
+  if(d[0]==1||d[0]==2){while(i+1<d.length&&(d[i]||d[i+1]))i+=2;i+=2}else i=d.indexOf(0,i)+1;
+  return new Blob([d.subarray(i)]);
+}
+// Copies the tags an M4A file already has.
+async function m4aTags(b,t){
+  const map={'©nam':'TIT2','©ART':'TPE1','©alb':'TALB',aART:'TPE2','©gen':'TCON','©day':'TYER','©wrt':'TCOM'};
+  const walk=async(s,e,parent)=>{while(s+8<=e){const n=be(b,s),id=td(b.subarray(s+4,s+8));if(n<8)break;
+    if(['moov','udta','ilst'].includes(id))await walk(s+8,s+n,id);
+    else if(id=='meta')await walk(s+12,s+n,id);
+    else if(parent=='ilst'){const d=b.subarray(s+24,s+n);
+      if(id=='covr')await setArt(t,new Blob([d])).catch(()=>{});
+      else if(map[id])set(t,map[id],td(d,'utf-8').slice(0,id=='©day'?4:undefined))}
+    s+=n}};
+  await walk(0,b.length);
+}
+async function encode(bytes,kbps,progress){
+  const ctx=new OfflineAudioContext(2,1,44100);
+  const buf=await ctx.decodeAudioData(bytes.slice().buffer);
+  const ch=Math.min(2,buf.numberOfChannels),enc=new lamejs.Mp3Encoder(ch,44100,kbps),out=[];
+  const pcm=[...Array(ch)].map((_,c)=>{const f=buf.getChannelData(c),o=new Int16Array(f.length);for(let i=0;i<f.length;i++)o[i]=Math.max(-1,Math.min(1,f[i]))*32767;return o});
+  for(let i=0,k=0;i<buf.length;i+=1152,k++){
+    const x=enc.encodeBuffer(...pcm.map(p=>p.subarray(i,i+1152)));
+    if(x.length)out.push(new Uint8Array(x));
+    if(k%200==0){progress(Math.round(i/buf.length*100));await new Promise(r=>setTimeout(r))}
+  }
+  out.push(new Uint8Array(enc.flush()));return join(out);
+}
+let urls=[];
+function render(){
+  urls.forEach(URL.revokeObjectURL);urls=[];
+  $('list').replaceChildren(...tracks.map(t=>{
+    const li=document.createElement('li'),c=document.createElement('input'),b=document.createElement('button'),art=cover(t),img=document.createElement(art?'img':'i');
+    c.type='checkbox';c.checked=t.on;c.setAttribute('aria-label','Select '+t.name);c.onchange=()=>{t.on=c.checked;count()};
+    if(art){img.src=URL.createObjectURL(art);urls.push(img.src);img.alt=''}
+    b.textContent=[get(t,'TIT2')||t.name,get(t,'TPE1'),get(t,'TALB')].filter(Boolean).join(', ');
+    b.onclick=()=>open([t]);li.append(c,img,b);return li}));
+  count();
+}
+const chosen=()=>tracks.filter(t=>t.on);
+function count(){const n=chosen().length;for(const i of ['edit','save','del'])$(i).disabled=!n;$('edit').textContent='Edit '+(n||'')}
+$('add').onchange=async e=>{
+  const files=[...e.target.files],bad=[];e.target.value='';$('add').disabled=true;
+  for(const [i,f] of files.entries()){
+    const say=p=>$('status').textContent=`File ${i+1} of ${files.length}: ${f.name} ${p}%`;say(0);
+    try{
+      const b=new Uint8Array(await f.arrayBuffer()),mp3=/\.mp3$/i.test(f.name);
+      const t=mp3?readMp3(b):{frames:[],audio:await encode(b,+$('rate').value,say)};
+      if(/\.m4a$/i.test(f.name))await m4aTags(b,t);
+      t.name=f.name.replace(/\.[^.]+$/,'');t.on=false;tracks.push(t);render();
+    }catch{bad.push(f.name)}
+  }
+  $('add').disabled=false;$('status').textContent=bad.length?'Couldn’t read: '+bad.join(', '):'';
+};
+$('all').onclick=()=>{const on=chosen().length<tracks.length;tracks.forEach(t=>t.on=on);render()};
+$('del').onclick=()=>{for(let i=tracks.length;i--;)if(tracks[i].on)tracks.splice(i,1);render()};
+let editing=[],before={},prevUrl;
+function showArt(blob){
+  URL.revokeObjectURL(prevUrl);prevUrl=blob?URL.createObjectURL(blob):'';
+  $('prev').src=prevUrl;$('prev').hidden=!blob;
+}
+$('art').onchange=()=>{if($('art').files[0])showArt($('art').files[0])};
+function open(list){
+  editing=list;before={};$('art').value='';$('noart').checked=false;
+  $('head').textContent=list.length>1?`Edit ${list.length} files`:'Edit file';
+  const names=[['TPE1','Artist name'],['TALB','Album name'],['TPE2','Album artist'],['TCON','Genre'],['TYER','Year'],['TCOM','Composer'],['TPOS','Disc number']];
+  if(list.length==1){names.splice(1,0,['TIT2','Song name']);names.push(['TRCK','Track number'])}
+  const covers=list.map(cover);showArt(covers.every(c=>c&&c.size==covers[0].size)?covers[0]:null);
+  $('fields').replaceChildren(...names.map(([id,name])=>{
+    const l=document.createElement('label'),i=document.createElement('input'),vals=new Set(list.map(t=>get(t,id)));
+    l.className='f';l.textContent=name;i.dataset.id=id;
+    if(vals.size==1)i.value=[...vals][0];else i.placeholder='Mixed (kept)';
+    before[id]=i.value;l.append(i);return l}));
+  $('dlg').showModal();
+}
+$('edit').onclick=()=>open(chosen());
+$('cancel').onclick=()=>$('dlg').close();
+$('ok').onclick=async()=>{
+  const file=$('art').files[0];
+  try{for(const t of editing){
+    for(const i of $('fields').querySelectorAll('input'))if(i.value!=before[i.dataset.id])set(t,i.dataset.id,i.value);
+    if($('noart').checked)t.frames=t.frames.filter(f=>f.id!='APIC');else if(file)await setArt(t,file);
+  }}catch{$('status').textContent='Couldn’t use that picture. Try a JPEG or PNG.'}
+  $('dlg').close();render();
+};
+$('save').onclick=async()=>{
+  const list=chosen();
+  const clean=s=>s.replace(/[\/\\:*?"<>|]/g,'-');
+  try{
+    const title=t=>clean(get(t,'TIT2').trim()||t.name);
+    let filename=title(list[0])+'.mp3',data;
+    if(list.length==1)data=new Blob([build(list[0])]);
+    else{const zip=new JSZip(),used=new Set();
+      for(const t of list){let n=title(t),k=2;while(used.has(n.toLowerCase()))n=title(t)+' '+k++;used.add(n.toLowerCase());zip.file(n+'.mp3',build(t))}
+      data=await zip.generateAsync({type:'blob'});filename='may-tag.zip'}
+    const file=new File([data],filename,{type:list.length==1?'audio/mpeg':'application/zip'});
+    if(navigator.canShare?.({files:[file]})){
+      try{await navigator.share({files:[file]});return}
+      catch(e){if(e.name=='AbortError')return}
+    }
+    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=filename;
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  }catch(e){$('status').textContent='Save failed. Try again, or save fewer files at once.'}
+};
+render();
+</script></body></html>
