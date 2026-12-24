@@ -5,9 +5,9 @@
 <meta name="apple-mobile-web-app-title" content="may-tag">
 <meta name="claude:search" content="An MP3 converter and tag editor. Add WAV, M4A or MP3 files, convert them to MP3 in the browser, edit artist, album and artwork on one or many tracks, then save them.">
 <style>
-:root{color-scheme:light;--bg:#ffc2da;--card:#ffe6f0;--ink:#4a0d28;--line:#fff;--a:#c2185b;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#5a1836;--card:#7a2650;--ink:#fff0f6;--line:#fff;--a:#ff9ec4;--on:#4a0d28}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#5a1836;--card:#7a2650;--ink:#fff0f6;--line:#fff;--a:#ff9ec4;--on:#4a0d28}
+:root{color-scheme:light;--bg:#fff0f6;--card:#fff;--ink:#3a0a20;--line:#000;--a:#ffb3d1;--on:#000;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:light;--bg:#fff0f6;--card:#fff;--ink:#3a0a20;--line:#000;--a:#ffb3d1;--on:#000;}}
+:root[data-theme=dark]{color-scheme:light;--bg:#fff0f6;--card:#fff;--ink:#3a0a20;--line:#000;--a:#ffb3d1;--on:#000;}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif}
 main{max-width:34rem;margin:auto;padding:1rem}
 button,input,select,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.55rem .8rem}
@@ -19,18 +19,21 @@ li button{border:0;text-align:left;flex:1;min-width:0;overflow-wrap:anywhere;pad
 li input{width:22px;height:22px;accent-color:var(--a)}
 dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(94vw,30rem)}
 label.f{display:block;margin:.5rem 0}label.f input{display:block;width:100%}[hidden]{display:none!important}
-button,.btn,select,input:not([type=checkbox]){border:2px solid #fff;border-radius:999px}
+button,.btn,select,input:not([type=checkbox]){border:1px solid #000;border-radius:999px}
 button,.btn{box-shadow:0 3px 10px #8a0f4533;cursor:pointer;transition:transform .15s,filter .15s}
 button:active,.btn:active{transform:scale(.95);filter:brightness(.93)}button:disabled{opacity:.5}
-li{border:3px solid #fff;border-radius:18px;margin-bottom:.5rem}li img,li i{border-radius:10px}
+li{border:1px solid #000;border-radius:18px;margin-bottom:.5rem}li img,li i{border-radius:10px}
 li button,li button:active{border:0;border-radius:0;box-shadow:none;background:none;transform:none}
-dialog{border:4px solid #fff;border-radius:24px}#prev{border:3px solid #fff;border-radius:16px}
+dialog{border:1px solid #000;border-radius:24px}#prev{border:1px solid #000;border-radius:16px}
 @media(prefers-reduced-motion:reduce){button,.btn{transition:none}}
+h1,h1~p{text-align:center}h1+p{margin-bottom:0}h1+p+p{margin-top:0}
 </style></head><body><main>
 <h1>may-tag</h1>
-<p>mp3-tagger and auto file converter // discord: mayscene</p>
+<p>mp3-tagger and auto file converter</p>
+<p>discord: mayscene</p>
 <div class="row"><label class="btn go">Add music<input id="add" type="file" multiple accept=".wav,.m4a,.mp3,audio/*" hidden></label>
 <label>Quality <select id="rate"><option>128</option><option>192</option><option>256</option><option selected>320</option></select> kbps</label></div>
+<div class="row"><button id="conv" class="go">Convert to MP3</button></div>
 <div id="status" role="status"></div>
 <div class="row"><button id="all">Select all</button><button id="edit">Edit</button><button id="save" class="go">Save</button><button id="del">Remove</button></div>
 <ul id="list"></ul>
@@ -119,24 +122,37 @@ function render(){
     const li=document.createElement('li'),c=document.createElement('input'),b=document.createElement('button'),art=cover(t),img=document.createElement(art?'img':'i');
     c.type='checkbox';c.checked=t.on;c.setAttribute('aria-label','Select '+t.name);c.onchange=()=>{t.on=c.checked;count()};
     if(art){img.src=URL.createObjectURL(art);urls.push(img.src);img.alt=''}
-    b.textContent=[get(t,'TIT2')||t.name,get(t,'TPE1'),get(t,'TALB')].filter(Boolean).join(', ');
+    b.textContent=[get(t,'TIT2')||t.name,get(t,'TPE1'),get(t,'TALB')].filter(Boolean).join(', ')+(t.raw?' (not converted)':'');
     b.onclick=()=>open([t]);li.append(c,img,b);return li}));
   count();
 }
+let busy=false;
 const chosen=()=>tracks.filter(t=>t.on);
-function count(){const n=chosen().length;for(const i of ['edit','save','del'])$(i).disabled=!n;$('edit').textContent='Edit '+(n||'')}
+function count(){const n=chosen().length;for(const i of ['edit','save','del'])$(i).disabled=!n;$('edit').textContent='Edit '+(n||'');
+  $('conv').disabled=!tracks.some(t=>t.raw);
+  if(busy)for(const i of ['add','conv','edit','save','del'])$(i).disabled=true}
 $('add').onchange=async e=>{
   const files=[...e.target.files],bad=[];e.target.value='';$('add').disabled=true;
   for(const [i,f] of files.entries()){
     const say=p=>$('status').textContent=`File ${i+1} of ${files.length}: ${f.name} ${p}%`;say(0);
     try{
       const b=new Uint8Array(await f.arrayBuffer()),mp3=/\.mp3$/i.test(f.name);
-      const t=mp3?readMp3(b):{frames:[],audio:await encode(b,+$('rate').value,say)};
+      const t=mp3?readMp3(b):{frames:[],audio:b,raw:b};
       if(/\.m4a$/i.test(f.name))await m4aTags(b,t);
       t.name=f.name.replace(/\.[^.]+$/,'');t.on=false;tracks.push(t);render();
     }catch{bad.push(f.name)}
   }
   $('add').disabled=false;$('status').textContent=bad.length?'Couldn’t read: '+bad.join(', '):'';
+};
+$('conv').onclick=async()=>{
+  const list=(chosen().some(t=>t.raw)?chosen():tracks).filter(t=>t.raw),bad=[];
+  busy=true;count();
+  for(const [i,t] of list.entries()){
+    const say=p=>$('status').textContent=`Converting ${i+1} of ${list.length}: ${t.name} ${p}%`;say(0);
+    try{t.audio=await encode(t.raw,+$('rate').value,say);delete t.raw;render()}catch{bad.push(t.name)}
+  }
+  busy=false;$('add').disabled=false;render();
+  $('status').textContent=bad.length?'Couldn’t convert: '+bad.join(', '):'Done. Tick your songs and tap Save.';
 };
 $('all').onclick=()=>{const on=chosen().length<tracks.length;tracks.forEach(t=>t.on=on);render()};
 $('del').onclick=()=>{for(let i=tracks.length;i--;)if(tracks[i].on)tracks.splice(i,1);render()};
@@ -157,6 +173,10 @@ function open(list){
     l.className='f';l.textContent=name;i.dataset.id=id;
     if(vals.size==1)i.value=[...vals][0];else i.placeholder='Mixed (kept)';
     before[id]=i.value;l.append(i);return l}));
+  if(list.length==1){
+    const i=$('fields').querySelector('[data-id=TIT2]');
+    if(!i.value)i.value=list[0].name;
+  }
   $('dlg').showModal();
 }
 $('edit').onclick=()=>open(chosen());
@@ -171,6 +191,7 @@ $('ok').onclick=async()=>{
 };
 $('save').onclick=async()=>{
   const list=chosen();
+  if(list.some(t=>t.raw)){$('status').textContent='Tap Convert to MP3 first.';return}
   const clean=s=>s.replace(/[\/\\:*?"<>|]/g,'-');
   try{
     const title=t=>clean(get(t,'TIT2').trim()||t.name);
