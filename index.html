@@ -6,46 +6,37 @@
 <meta name="claude:search" content="An MP3 converter and tag editor. Add WAV, M4A or MP3 files, convert them to MP3 in the browser, edit artist, album and artwork on one or many tracks, then save them.">
 <style>
 :root{color-scheme:light;--bg:#fff0f6;--card:#fff;--ink:#3a0a20;--line:#000;--a:#ffb3d1;--on:#000;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:light;--bg:#fff0f6;--card:#fff;--ink:#3a0a20;--line:#000;--a:#ffb3d1;--on:#000;}}
-:root[data-theme=dark]{color-scheme:light;--bg:#fff0f6;--card:#fff;--ink:#3a0a20;--line:#000;--a:#ffb3d1;--on:#000;}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif}
-main{max-width:34rem;margin:auto;padding:1rem}
-button,input,select,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.55rem .8rem}
-.go{background:var(--a);border-color:var(--a);color:var(--on);font-weight:600}
-.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin:.6rem 0}
-li{display:flex;gap:.6rem;align-items:center;background:var(--card);border-bottom:1px solid var(--line);padding:.5rem}
-ul{list-style:none;padding:0}li img,li i{width:44px;height:44px;object-fit:cover;background:var(--line);flex:none}
-li button{border:0;text-align:left;flex:1;min-width:0;overflow-wrap:anywhere;padding:0}
-li input{width:22px;height:22px;accent-color:var(--a)}
-dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(94vw,30rem)}
-label.f{display:block;margin:.5rem 0}label.f input{display:block;width:100%}[hidden]{display:none!important}
-button,.btn,select,input:not([type=checkbox]){border:1px solid #000;border-radius:999px}
-button,.btn{box-shadow:0 3px 10px #8a0f4533;cursor:pointer;transition:transform .15s,filter .15s}
-button:active,.btn:active{transform:scale(.95);filter:brightness(.93)}button:disabled{opacity:.5}
-li{border:1px solid #000;border-radius:18px;margin-bottom:.5rem}li img,li i{border-radius:10px}
-li button,li button:active{border:0;border-radius:0;box-shadow:none;background:none;transform:none}
-dialog{border:1px solid #000;border-radius:24px}#prev{border:1px solid #000;border-radius:16px}
-@media(prefers-reduced-motion:reduce){button,.btn{transition:none}}
-h1,h1~p{text-align:center}h1+p{margin-bottom:0}h1+p+p{margin-top:0}
 :root.night{color-scheme:dark;--bg:#10070b;--card:#1f0f15;--ink:#ffe6f0;--line:#ffb3d1}
-.night button,.night .btn,.night select,.night input:not([type=checkbox]),.night li,.night dialog,.night #prev{border-color:#ffb3d1}
-.night li button{border:0}
-body{text-transform:lowercase;font-family:ui-rounded,-apple-system,system-ui,sans-serif}
-button,select,.btn{text-transform:lowercase}li button{text-transform:none}
-h1{font-size:2.6rem;letter-spacing:-.04em}button,.btn{font-weight:600}
-#x:focus,dialog:focus,button:focus:not(:focus-visible),.btn:focus{outline:none}*{-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Avenir Next',Avenir,'Segoe UI',sans-serif;text-transform:lowercase}
+main{max-width:34rem;margin:auto;padding:1rem}
+h1{font-size:2rem;font-weight:600;margin:.5rem 0}h1,h1~p{text-align:center}h1+p{margin-bottom:0}h1+p+p{margin-top:0}
+button,input,select,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:.55rem .9rem;text-transform:lowercase}
+input{text-transform:none}.go{background:var(--a);color:var(--on)}button:disabled{opacity:.45}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;justify-content:center;margin:.75rem 0}
+ul{list-style:none;padding:0}li{display:flex;gap:.6rem;align-items:center;border-bottom:1px solid var(--line);padding:.6rem 0}
+li img,li i{width:44px;height:44px;object-fit:cover;background:var(--card);border-radius:8px;flex:none}
+li button{border:0;border-radius:0;background:none;text-align:left;flex:1;min-width:0;overflow-wrap:anywhere;padding:0;text-transform:none}
+li input{width:22px;height:22px;accent-color:var(--a)}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(94vw,30rem)}
+label.f{display:block;margin:.5rem 0}label.f input{display:block;width:100%}#prev{border:1px solid var(--line);border-radius:12px}[hidden]{display:none!important}
+dialog:focus,button:focus:not(:focus-visible),.btn:focus{outline:none}:focus-visible,.btn:focus-within{outline:2px solid var(--line);outline-offset:2px}.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+:root:not(.night) #rate{-webkit-appearance:none;appearance:none;padding-right:2rem;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='black' stroke-width='2'%3E%3Cpath d='M1 6l4-4 4 4M1 10l4 4 4-4'/%3E%3C/svg%3E") no-repeat right .7rem center/10px 16px}
+:root:not(.night){--ink:#111;--on:#111}
+:root.night{--ink:#fff;--on:#fff;--a:#a8336a}
+::placeholder{color:var(--ink);opacity:.7}::file-selector-button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:.3rem .7rem}
 </style></head><body><main>
 <h1>may-tag</h1>
-<p>mp3-tagger and auto file converter</p>
+<p>mp3-tagger and mp3 file converter</p>
 <p>discord: mayscene</p>
 <div class="row" style="justify-content:center"><button id="mode">Dark mode</button></div>
-<div class="row"><label class="btn go">add music<input id="add" type="file" multiple accept=".wav,.m4a,.mp3,audio/*" hidden></label>
+<div class="row"><label class="btn go">add music<input id="add" type="file" multiple accept=".wav,.m4a,.mp3,audio/*" class="sr"></label>
 <label>Quality <select id="rate"><option>128</option><option>192</option><option>256</option><option selected>320</option></select> kbps</label></div>
 <div class="row"><button id="conv" class="go">Convert to MP3</button></div>
 <div id="status" role="status"></div>
 <div class="row"><button id="all">Select all</button><button id="edit">Edit</button><button id="save" class="go">Save</button><button id="del">Remove</button></div>
 <ul id="list"></ul>
-<dialog id="dlg"><button id="x" aria-label="Close" style="float:right;width:2.75rem;height:2.75rem;padding:0;border-radius:10px">★</button><h2 id="head"></h2>
+<dialog id="dlg" aria-labelledby="head"><button id="x" aria-label="Close" style="float:right;width:2.75rem;height:2.75rem;padding:0;border-radius:10px">★</button><h2 id="head"></h2>
 <img id="prev" alt="Artwork cover" width="160" height="160" style="object-fit:cover;max-width:100%" hidden>
 <label class="f">Artwork cover<input id="art" type="file" accept="image/*"></label>
 <label><input id="noart" type="checkbox"> Remove artwork</label>
@@ -129,7 +120,7 @@ function render(){
   $('list').replaceChildren(...tracks.map(t=>{
     const li=document.createElement('li'),c=document.createElement('input'),b=document.createElement('button'),art=cover(t),img=document.createElement(art?'img':'i');
     c.type='checkbox';c.checked=t.on;c.setAttribute('aria-label','Select '+t.name);c.onchange=()=>{t.on=c.checked;count()};
-    if(art){img.src=URL.createObjectURL(art);urls.push(img.src);img.alt=''}
+    if(art){img.src=URL.createObjectURL(art);urls.push(img.src);img.alt='artwork for '+t.name}
     b.textContent=[get(t,'TIT2')||t.name,get(t,'TPE1'),get(t,'TALB')].filter(Boolean).join(', ')+(t.raw?' (not converted)':'');
     b.onclick=()=>open([t]);li.append(c,img,b);return li}));
   count();
