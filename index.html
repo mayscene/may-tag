@@ -27,17 +27,25 @@ li button,li button:active{border:0;border-radius:0;box-shadow:none;background:n
 dialog{border:1px solid #000;border-radius:24px}#prev{border:1px solid #000;border-radius:16px}
 @media(prefers-reduced-motion:reduce){button,.btn{transition:none}}
 h1,h1~p{text-align:center}h1+p{margin-bottom:0}h1+p+p{margin-top:0}
+:root.night{color-scheme:dark;--bg:#10070b;--card:#1f0f15;--ink:#ffe6f0;--line:#ffb3d1}
+.night button,.night .btn,.night select,.night input:not([type=checkbox]),.night li,.night dialog,.night #prev{border-color:#ffb3d1}
+.night li button{border:0}
+body{text-transform:lowercase;font-family:ui-rounded,-apple-system,system-ui,sans-serif}
+button,select,.btn{text-transform:lowercase}li button{text-transform:none}
+h1{font-size:2.6rem;letter-spacing:-.04em}button,.btn{font-weight:600}
+#x:focus,dialog:focus,button:focus:not(:focus-visible),.btn:focus{outline:none}*{-webkit-tap-highlight-color:transparent}
 </style></head><body><main>
 <h1>may-tag</h1>
 <p>mp3-tagger and auto file converter</p>
 <p>discord: mayscene</p>
-<div class="row"><label class="btn go">Add music<input id="add" type="file" multiple accept=".wav,.m4a,.mp3,audio/*" hidden></label>
+<div class="row" style="justify-content:center"><button id="mode">Dark mode</button></div>
+<div class="row"><label class="btn go">add music<input id="add" type="file" multiple accept=".wav,.m4a,.mp3,audio/*" hidden></label>
 <label>Quality <select id="rate"><option>128</option><option>192</option><option>256</option><option selected>320</option></select> kbps</label></div>
 <div class="row"><button id="conv" class="go">Convert to MP3</button></div>
 <div id="status" role="status"></div>
 <div class="row"><button id="all">Select all</button><button id="edit">Edit</button><button id="save" class="go">Save</button><button id="del">Remove</button></div>
 <ul id="list"></ul>
-<dialog id="dlg"><h2 id="head"></h2>
+<dialog id="dlg"><button id="x" aria-label="Close" style="float:right;width:2.75rem;height:2.75rem;padding:0;border-radius:10px">★</button><h2 id="head"></h2>
 <img id="prev" alt="Artwork cover" width="160" height="160" style="object-fit:cover;max-width:100%" hidden>
 <label class="f">Artwork cover<input id="art" type="file" accept="image/*"></label>
 <label><input id="noart" type="checkbox"> Remove artwork</label>
@@ -180,7 +188,13 @@ function open(list){
   $('dlg').showModal();
 }
 $('edit').onclick=()=>open(chosen());
-$('cancel').onclick=()=>$('dlg').close();
+$('cancel').onclick=$('x').onclick=()=>$('dlg').close();
+const night=on=>{
+  document.documentElement.classList.toggle('night',on);$('mode').textContent=on?'Light mode':'Dark mode';
+  try{localStorage.setItem('night',on?'1':'')}catch{}
+};
+$('mode').onclick=()=>night(!document.documentElement.classList.contains('night'));
+try{night(!!localStorage.getItem('night'))}catch{}
 $('ok').onclick=async()=>{
   const file=$('art').files[0];
   try{for(const t of editing){
